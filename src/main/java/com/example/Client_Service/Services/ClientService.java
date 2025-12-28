@@ -1,12 +1,11 @@
 package com.example.Client_Service.Services;
 
 
-import com.example.Client_Service.DTO.AddressRequest;
-import com.example.Client_Service.DTO.ClientRequest;
-import com.example.Client_Service.DTO.Role;
+import com.example.Client_Service.DTO.*;
 import com.example.Client_Service.Models.Address;
 import com.example.Client_Service.Models.Client;
 import com.example.Client_Service.Models.ClientStatus;
+import com.example.Client_Service.Models.ClientStatusHistory;
 import com.example.Client_Service.Repositories.ClientRepository;
 import com.example.Client_Service.Security.CustomUserDetails;
 import org.hibernate.annotations.NotFound;
@@ -116,7 +115,7 @@ public class ClientService {
 
     }
 
-    public ResponseEntity<?> updateClient(Authentication auth, Long reqUserId){
+    public ResponseEntity<?> updateClient(Authentication auth, Long reqUserId, ClientUpdateRequest cur){
         if(auth == null || !auth.isAuthenticated()){
             return ResponseEntity.status(403).build();
         }
@@ -136,10 +135,51 @@ public class ClientService {
 
         Client clientToUpdate = clientRepository.findByUserId(userId)
                 .orElseThrow(()-> new RuntimeException("Client Not Found"));
+        if (cur.getFirstname() != null) clientToUpdate.setFirstName(cur.getFirstname());
+        if (cur.getLastName() != null) clientToUpdate.setLastName(cur.getLastName());
+        if (cur.getEmail() != null) clientToUpdate.setEmail(cur.getEmail());
+        if (cur.getPhone() != null) clientToUpdate.setPhone(cur.getPhone());
+        if (cur.getBirthDate() != null) clientToUpdate.setBirthDate(cur.getBirthDate());
 
+        if (cur.getAddressUpdateRequest() != null) {
+            AddressUpdateRequest ar = cur.getAddressUpdateRequest();
+            Address address = clientToUpdate.getAddress();
 
-
+            if (ar.getStreet() != null) address.setStreet(ar.getStreet());
+            if (ar.getCountry() != null) address.setCountry(ar.getCountry());
+            if (ar.getCity() != null) address.setCity(ar.getCity());
+            if (ar.getPostalCode() != null) address.setPostalCode(ar.getPostalCode());
         }
+        clientToUpdate.setUpdatedAt(LocalDateTime.now());
+
+        Client client = clientRepository.save(clientToUpdate);
+
+        AddressUpdateResponse addressUpdateResponse = null;
+
+        if (client.getAddress() != null) {
+            addressUpdateResponse = new AddressUpdateResponse(
+                    client.getAddress().getStreet(),
+                    client.getAddress().getCountry(),
+                    client.getAddress().getCity(),
+                    client.getAddress().getPostalCode()
+            );
+        }
+
+        ClientUpdateResponse response = new ClientUpdateResponse(
+                client.getId(),
+                client.getFirstName(),
+                client.getLastName(),
+                client.getPhone(),
+                client.getBirthDate(),
+
+                client.getEmail(),
+                addressUpdateResponse
+        );
+        return ResponseEntity.ok(response);
+
+
+
+
     }
 
     public ResponseEntity<?> editClientStatus(ClientStatus status, Long reqUserId, Authentication auth) {
@@ -163,7 +203,9 @@ public class ClientService {
             }
             userId = reqUserId;
         } else {
-            userId = user.getUserId();
+            HashMap<String, String> response = new HashMap<>();
+            response.put("error", "Not authorized");
+            return ResponseEntity.badRequest().body(response);
         }
 
         Optional<Client> clientOptional = clientRepository.findByUserId(userId);
@@ -174,8 +216,16 @@ public class ClientService {
         }
 
         Client client = clientOptional.get();
-
+        client.setUpdatedAt(LocalDateTime.now());
+        ClientStatusHistory csh = new ClientStatusHistory(
+                client.getClientStatus(),
+                status,
+                LocalDateTime.now(),
+                userId,
+                client
+        );
         client.setClientStatus(status);
+        client.getClientStatusHistories().add(csh);
         clientRepository.save(client);
 
         return ResponseEntity.ok(client);

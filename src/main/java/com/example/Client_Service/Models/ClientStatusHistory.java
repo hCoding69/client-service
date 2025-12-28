@@ -13,6 +13,13 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ClientStatusHistory {
+    public ClientStatusHistory(ClientStatus oldStatus, ClientStatus newStatus, LocalDateTime changedAt, Long changedBy, Client client) {
+        this.oldStatus = oldStatus;
+        this.newStatus = newStatus;
+        this.changedAt = changedAt;
+        this.changedBy = changedBy;
+        this.client = client;
+    }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -23,6 +23,7 @@ public class ClientDocuments {
     private DocumentStatus documentStatus;
     private LocalDateTime verifiedAt;
     private Long verifiedBy;
+    private String declineReason;
 
 
     @ManyToOne

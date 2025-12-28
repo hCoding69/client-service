@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -35,11 +36,11 @@ public class Client {
     @JoinColumn(name = "address_id")
     private Address address;
 
-    @OneToMany(mappedBy = "client")
-    private List<ClientDocuments> clientDocuments;
 
+    @OneToMany(mappedBy = "client", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ClientDocuments> clientDocuments = new ArrayList<>();
 
-    @OneToMany(mappedBy = "client")
-    private List<ClientStatusHistory> clientStatusHistories;
+    @OneToMany(mappedBy = "client", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ClientStatusHistory> clientStatusHistories = new ArrayList<>();
 
 }
